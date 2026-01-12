@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>FAQ Chatbot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="chat-container">
+    <div class="chat-header">
+        <h1>💬 FAQ Chatbot</h1>
+        <p>Ask me about AI, Machine Learning, Python, Data Science & more!</p>
+    </div>
+    
+    <div class="messages" id="messages">
+        <div class="message bot-message">
+            <p>👋 Hello! I'm an AI Chatbot. Ask me any questions about AI, Machine Learning, or coding!</p>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <input 
+            type="text" 
+            id="questionInput" 
+            placeholder="Type your question here..." 
+            autocomplete="off"
+        />
+        <button id="sendBtn">Send</button>
+    </div>
+</div>
+
+<script>
+const questionInput = document.getElementById('questionInput');
+const sendBtn = document.getElementById('sendBtn');
+const messagesDiv = document.getElementById('messages');
+
+function addMessage(text, isUser) {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+    messageDiv.innerHTML = `<p>${text}</p>`;
+    messagesDiv.appendChild(messageDiv);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+function askQuestion() {
+    const question = questionInput.value.trim();
+    
+    if (!question) {
+        alert('Please enter a question');
+        return;
+    }
+    
+    addMessage(question, true);
+    questionInput.value = '';
+    
+    addMessage('⏳ Thinking...', false);
+    
+    fetch('/ask', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question: question})
+    })
+    .then(response => response.json())
+    .then(data => {
+        messagesDiv.removeChild(messagesDiv.lastChild);
+        const answerText = data.found ? '✅ ' + data.answer : '❓ ' + data.answer;
+        addMessage(answerText, false);
+    })
+    .catch(error => {
+        messagesDiv.removeChild(messagesDiv.lastChild);
+        addMessage('❌ Error: ' + error.message, false);
+    });
+}
+
+sendBtn.addEventListener('click', askQuestion);
+questionInput.addEventListener('keypress', function(event) {
+    if (event.key === 'Enter') {
+        askQuestion();
+    }
+});
+</script>
+</body>
+</html>
